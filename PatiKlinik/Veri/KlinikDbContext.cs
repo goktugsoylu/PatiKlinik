@@ -1,9 +1,10 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using PatiKlinik.Models.Varliklar;
 
 namespace PatiKlinik.Veri
 {
-    public class KlinikDbContext : DbContext
+    public class KlinikDbContext : IdentityDbContext<Kullanici>
     {
         public KlinikDbContext(DbContextOptions<KlinikDbContext> options) : base(options)
         {
