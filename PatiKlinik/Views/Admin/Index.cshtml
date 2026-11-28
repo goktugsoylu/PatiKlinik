@@ -1,0 +1,17 @@
+﻿@{
+    ViewData["Title"] = "Admin Paneli";
+}
+<h2 class="mb-4">Admin Paneli</h2>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="card text-bg-primary"><div class="card-body"><h6>Hizmetler</h6><h3>@ViewBag.HizmetSayisi</h3></div></div></div>
+    <div class="col-md-3"><div class="card text-bg-success"><div class="card-body"><h6>Veterinerler</h6><h3>@ViewBag.VeterinerSayisi</h3></div></div></div>
+    <div class="col-md-3"><div class="card text-bg-info"><div class="card-body"><h6>Evcil Hayvanlar</h6><h3>@ViewBag.HayvanSayisi</h3></div></div></div>
+    <div class="col-md-3"><div class="card text-bg-warning"><div class="card-body"><h6>Randevular</h6><h3>@ViewBag.RandevuSayisi</h3></div></div></div>
+</div>
+
+<div class="list-group">
+    <a asp-action="KlinikDuzenle" class="list-group-item list-group-item-action">Klinik Bilgileri ve Çalışma Saatleri</a>
+    <a asp-controller="Hizmetler" asp-action="Index" class="list-group-item list-group-item-action">Hizmet Yönetimi (Süre & Ücret)</a>
+    <a asp-controller="Veterinerler" asp-action="Index" class="list-group-item list-group-item-action">Veteriner Hekim ve Müsaitlik Yönetimi</a>
+</div>
