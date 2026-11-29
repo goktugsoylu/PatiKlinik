@@ -1,0 +1,55 @@
+﻿@model PatiKlinik.Models.GorunumModelleri.EvcilHayvanFormModeli
+@{
+    ViewData["Title"] = "Evcil Hayvan Düzenle";
+}
+
+<h2 class="mb-3">Evcil Hayvan Düzenle</h2>
+<form asp-action="Duzenle" method="post" enctype="multipart/form-data" class="col-md-6">
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+    <div class="mb-3">
+        <label asp-for="Ad" class="form-label"></label>
+        <input asp-for="Ad" class="form-control" />
+        <span asp-validation-for="Ad" class="text-danger"></span>
+    </div>
+    <div class="row mb-3">
+        <div class="col">
+            <label asp-for="Tur" class="form-label"></label>
+            <input asp-for="Tur" class="form-control" />
+            <span asp-validation-for="Tur" class="text-danger"></span>
+        </div>
+        <div class="col">
+            <label asp-for="Irk" class="form-label"></label>
+            <input asp-for="Irk" class="form-control" />
+        </div>
+    </div>
+    <div class="row mb-3">
+        <div class="col">
+            <label asp-for="DogumTarihi" class="form-label"></label>
+            <input asp-for="DogumTarihi" type="date" class="form-control" />
+            <span asp-validation-for="DogumTarihi" class="text-danger"></span>
+        </div>
+        <div class="col">
+            <label asp-for="Kilo" class="form-label"></label>
+            <input asp-for="Kilo" class="form-control" />
+            <span asp-validation-for="Kilo" class="text-danger"></span>
+        </div>
+    </div>
+    @if (!string.IsNullOrEmpty(Model.MevcutFotografYolu))
+    {
+        <div class="mb-2">
+            <img src="@Model.MevcutFotografYolu" style="max-height:120px;" class="rounded border" alt="@Model.Ad" />
+        </div>
+    }
+    <div class="mb-3">
+        <label asp-for="Fotograf" class="form-label">Yeni Fotoğraf (Değiştirmek istemiyorsanız boş bırakın)</label>
+        <input asp-for="Fotograf" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" />
+        <span asp-validation-for="Fotograf" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Güncelle</button>
+    <a asp-action="Index" class="btn btn-secondary">İptal</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

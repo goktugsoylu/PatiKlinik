@@ -1,0 +1,53 @@
+﻿@model List<PatiKlinik.Models.Varliklar.EvcilHayvan>
+@{
+    ViewData["Title"] = "Evcil Hayvanlarım";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Evcil Hayvanlarım</h2>
+    <a asp-action="Ekle" class="btn btn-success">+ Yeni Hayvan Ekle</a>
+</div>
+
+@if (TempData["Mesaj"] != null)
+{
+    <div class="alert alert-success">@TempData["Mesaj"]</div>
+}
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger">@TempData["Hata"]</div>
+}
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Henüz kayıtlı evcil hayvanınız bulunmuyor.</div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var h in Model)
+        {
+            <div class="col-md-4">
+                <div class="card h-100 shadow-sm">
+                    @if (!string.IsNullOrEmpty(h.FotografYolu))
+                    {
+                        <img src="@h.FotografYolu" class="card-img-top" style="height:200px; object-fit:cover;" alt="@h.Ad" />
+                    }
+                    <div class="card-body">
+                        <h5 class="card-title">@h.Ad</h5>
+                        <p class="card-text mb-1"><strong>Tür / Irk:</strong> @h.Tur @(string.IsNullOrEmpty(h.Irk) ? "" : $"- {h.Irk}")</p>
+                        <p class="card-text mb-1"><strong>Doğum Tarihi:</strong> @h.DogumTarihi.ToString("dd.MM.yyyy")</p>
+                        <p class="card-text mb-2"><strong>Kilo:</strong> @h.Kilo kg</p>
+                        <span class="badge bg-secondary">@h.AsiKayitlari.Count Aşı Kaydı</span>
+                    </div>
+                    <div class="card-footer bg-white d-flex gap-2">
+                        <a asp-controller="Asilar" asp-action="Index" asp-route-hayvanId="@h.Id" class="btn btn-sm btn-info">Aşılar</a>
+                        <a asp-action="Duzenle" asp-route-id="@h.Id" class="btn btn-sm btn-warning">Düzenle</a>
+                        <form asp-action="Sil" asp-route-id="@h.Id" method="post" class="d-inline" onsubmit="return confirm('Bu kaydı silmek istediğinize emin misiniz?');">
+                            <button type="submit" class="btn btn-sm btn-danger">Sil</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

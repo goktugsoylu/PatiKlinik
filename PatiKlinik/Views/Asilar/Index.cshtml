@@ -1,0 +1,66 @@
+﻿@model PatiKlinik.Models.Varliklar.EvcilHayvan
+@{
+    ViewData["Title"] = $"{Model.Ad} - Aşı Kayıtları";
+    var bugun = DateOnly.FromDateTime(DateTime.Today);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>@Model.Ad - Aşı Kayıtları</h2>
+    <div>
+        <a asp-action="Ekle" asp-route-hayvanId="@Model.Id" class="btn btn-success">+ Yeni Aşı Ekle</a>
+        <a asp-controller="Hayvanlar" asp-action="Index" class="btn btn-secondary">Hayvanlarıma Dön</a>
+    </div>
+</div>
+
+@if (TempData["Mesaj"] != null)
+{
+    <div class="alert alert-success">@TempData["Mesaj"]</div>
+}
+
+<table class="table table-bordered table-hover">
+    <thead class="table-light">
+        <tr>
+            <th>Aşı Adı</th>
+            <th>Yapıldığı Tarih</th>
+            <th>Sonraki Doz</th>
+            <th>Durum</th>
+            <th>Notlar</th>
+            <th style="width:160px;">İşlemler</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var a in Model.AsiKayitlari)
+        {
+            <tr>
+                <td>@a.AsiAdi</td>
+                <td>@a.YapildigiTarih.ToString("dd.MM.yyyy")</td>
+                <td>@(a.SonrakiDozTarihi.HasValue ? a.SonrakiDozTarihi.Value.ToString("dd.MM.yyyy") : "-")</td>
+                <td>
+                    @if (!a.SonrakiDozTarihi.HasValue)
+                    {
+                        <span class="badge bg-secondary">Tek Doz</span>
+                    }
+                    else if (a.SonrakiDozTarihi.Value < bugun)
+                    {
+                        <span class="badge bg-danger">Gecikmiş</span>
+                    }
+                    else if (a.SonrakiDozTarihi.Value <= bugun.AddDays(14))
+                    {
+                        <span class="badge bg-warning text-dark">Yaklaşıyor</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-success">Güncel</span>
+                    }
+                </td>
+                <td>@a.Notlar</td>
+                <td>
+                    <a asp-action="Duzenle" asp-route-id="@a.Id" class="btn btn-sm btn-warning">Düzenle</a>
+                    <form asp-action="Sil" asp-route-id="@a.Id" method="post" class="d-inline" onsubmit="return confirm('Bu aşı kaydını silmek istediğinize emin misiniz?');">
+                        <button type="submit" class="btn btn-sm btn-danger">Sil</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
