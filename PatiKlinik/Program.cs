@@ -1,3 +1,4 @@
+using PatiKlinik.Servisler;
 using Microsoft.AspNetCore.Identity;
 using PatiKlinik.Models.Varliklar;
 using Microsoft.EntityFrameworkCore;
@@ -6,6 +7,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddScoped<IRandevuServisi, RandevuServisi>();
 builder.Services.AddDbContext<KlinikDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddIdentity<Kullanici, IdentityRole>(options =>
