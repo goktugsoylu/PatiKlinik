@@ -8,10 +8,12 @@ namespace PatiKlinik.Servisler
     public class KlinikMcpServisi
     {
         private readonly KlinikDbContext _db;
+        private readonly IRandevuServisi _randevuServisi;
 
-        public KlinikMcpServisi(KlinikDbContext db)
+        public KlinikMcpServisi(KlinikDbContext db, IRandevuServisi randevuServisi)
         {
             _db = db;
+            _randevuServisi = randevuServisi;
         }
 
         public object AraclariListele()
@@ -20,85 +22,76 @@ namespace PatiKlinik.Servisler
             {
                 new
                 {
-                    name = "klinik_bilgisi_getir",
-                    description = "Kliniğin adını, adresini, telefonunu ve çalışma saatlerini döndürür.",
-                    inputSchema = new
-                    {
-                        type = "object",
-                        properties = new { },
-                        required = Array.Empty<string>()
-                    }
-                },
-                new
-                {
                     name = "hizmetleri_listele",
                     description = "Klinikte sunulan aktif hizmetleri, sürelerini ve ücretlerini listeler.",
                     inputSchema = new
                     {
                         type = "object",
-                        properties = new
-                        {
-                            maxUcret = new { type = "number", description = "İsteğe bağlı maksimum ücret filtresi (TL)" }
-                        },
-                        required = Array.Empty<string>()
-                    }
-                },
-                new
-                {
-                    name = "musait_veterinerleri_bul",
-                    description = "Belirtilen uzmanlık veya güne göre aktif veteriner hekimleri ve müsaitlik saatlerini döndürür.",
-                    inputSchema = new
-                    {
-                        type = "object",
-                        properties = new
-                        {
-                            uzmanlik = new { type = "string", description = "Uzmanlık alanı anahtar kelimesi (örn: Cerrahi)" },
-                            gun = new { type = "string", description = "Haftanın günü (Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday)" }
-                        },
-                        required = Array.Empty<string>()
-                    }
-                },
-                new
-                {
-                    name = "randevu_ozeti_getir",
-                    description = "Klinikteki toplam randevu sayılarını durumlarına göre özetler.",
-                    inputSchema = new
-                    {
-                        type = "object",
                         properties = new { },
                         required = Array.Empty<string>()
+                    }
+                },
+                new
+                {
+                    name = "uygun_saatler",
+                    description = "Belirtilen hizmet ve tarih için müsait olan veteriner hekimleri ve boş saat aralıklarını listeler.",
+                    inputSchema = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            hizmetId = new { type = "integer", description = "Hizmet ID'si" },
+                            tarih = new { type = "string", description = "Tarih (YYYY-MM-DD formatında, örn: 2026-12-21)" }
+                        },
+                        required = new[] { "hizmetId", "tarih" }
+                    }
+                },
+                new
+                {
+                    name = "asi_takvimi",
+                    description = "Oturumdaki kullanıcının belirtilen evcil hayvanına ait geçmiş ve yaklaşan aşı kayıtlarını döndürür.",
+                    inputSchema = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            hayvanAdi = new { type = "string", description = "Evcil hayvanın adı (örn: Pamuk)" }
+                        },
+                        required = new[] { "hayvanAdi" }
+                    }
+                },
+                new
+                {
+                    name = "randevu_olustur",
+                    description = "Oturumdaki kullanıcının evcil hayvanı için 'Bekliyor' durumunda yeni randevu oluşturur; çakışma veya müsaitlik sorunu varsa nedenini açıklar.",
+                    inputSchema = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            evcilHayvanId = new { type = "integer", description = "Evcil hayvan ID'si" },
+                            veterinerId = new { type = "integer", description = "Veteriner hekim ID'si" },
+                            hizmetId = new { type = "integer", description = "Hizmet ID'si" },
+                            randevuTarihi = new { type = "string", description = "Randevu tarih ve saati (YYYY-MM-DDTHH:mm, örn: 2026-12-21T10:00)" }
+                        },
+                        required = new[] { "evcilHayvanId", "veterinerId", "hizmetId", "randevuTarihi" }
                     }
                 }
             };
         }
 
-        public async Task<string> AracCalistirAsync(string aracAdi, JsonElement? argumanlar)
+        public async Task<string> AracCalistirAsync(
+            string aracAdi,
+            JsonElement? argumanlar,
+            string kullaniciId,
+            bool adminMi)
         {
             switch (aracAdi)
             {
-                case "klinik_bilgisi_getir":
-                    {
-                        var klinik = await _db.KlinikBilgileri.FirstOrDefaultAsync();
-                        if (klinik == null) return "Klinik bilgisi bulunamadı.";
-
-                        return JsonSerializer.Serialize(new
-                        {
-                            klinik.Ad,
-                            klinik.Adres,
-                            klinik.Telefon,
-                            Acilis = klinik.AcilisSaati.ToString("HH:mm"),
-                            Kapanis = klinik.KapanisSaati.ToString("HH:mm")
-                        });
-                    }
-
                 case "hizmetleri_listele":
                     {
-                        var sorgu = _db.Hizmetler.Where(h => h.AktifMi).AsQueryable();
-
-                        if (argumanlar.HasValue && argumanlar.Value.TryGetProperty("maxUcret", out var maxUcretEl) && maxUcretEl.TryGetDecimal(out var maxUcret))
-                            sorgu = sorgu.Where(h => h.Ucret <= maxUcret);
-
-                        var liste = await sorgu
+                        var liste = await _db.Hizmetler
+                            .Where(h => h.AktifMi)
                             .OrderBy(h => h.Ucret)
                             .Select(h => new { h.Id, h.Ad, h.SureDakika, h.Ucret })
                             .ToListAsync();
@@ -106,53 +99,148 @@ namespace PatiKlinik.Servisler
                         return JsonSerializer.Serialize(liste);
                     }
 
-                case "musait_veterinerleri_bul":
+                case "uygun_saatler":
                     {
-                        var sorgu = _db.Veterinerler.Where(v => v.AktifMi).AsQueryable();
-
-                        if (argumanlar.HasValue && argumanlar.Value.TryGetProperty("uzmanlik", out var uzmEl))
+                        if (!argumanlar.HasValue ||
+                            !argumanlar.Value.TryGetProperty("hizmetId", out var hIdEl) || !hIdEl.TryGetInt32(out var hizmetId) ||
+                            !argumanlar.Value.TryGetProperty("tarih", out var tarihEl) || !DateOnly.TryParse(tarihEl.GetString(), out var tarih))
                         {
-                            var uzm = uzmEl.GetString();
-                            if (!string.IsNullOrWhiteSpace(uzm))
-                                sorgu = sorgu.Where(v => v.UzmanlikAlani.Contains(uzm));
+                            return "Geçerli bir hizmetId ve tarih (YYYY-MM-DD) belirtilmelidir.";
                         }
 
-                        if (argumanlar.HasValue && argumanlar.Value.TryGetProperty("gun", out var gunEl))
-                        {
-                            var gunStr = gunEl.GetString();
-                            if (Enum.TryParse<DayOfWeek>(gunStr, true, out var gun))
-                                sorgu = sorgu.Where(v => v.Musaitlikler.Any(m => m.Gun == gun));
-                        }
+                        var hizmet = await _db.Hizmetler.FirstOrDefaultAsync(h => h.Id == hizmetId && h.AktifMi);
+                        if (hizmet == null)
+                            return "Seçilen hizmet bulunamadı veya aktif değil.";
 
-                        var liste = await sorgu
-                            .OrderBy(v => v.AdSoyad)
-                            .Select(v => new
+                        var gun = tarih.DayOfWeek;
+                        var veterinerler = await _db.Veterinerler
+                            .Where(v => v.AktifMi && v.VeterinerHizmetleri.Any(vh => vh.HizmetId == hizmetId))
+                            .Include(v => v.Musaitlikler)
+                            .ToListAsync();
+
+                        var gununRandevulari = await _db.Randevular
+                            .Where(r => r.RandevuTarihi.Date == tarih.ToDateTime(TimeOnly.MinValue).Date
+                                        && r.Durum != RandevuDurumu.Reddedildi
+                                        && r.Durum != RandevuDurumu.IptalEdildi)
+                            .ToListAsync();
+
+                        var sonuclar = new List<object>();
+
+                        foreach (var vet in veterinerler)
+                        {
+                            var gunMusaitlikleri = vet.Musaitlikler.Where(m => m.Gun == gun).ToList();
+                            var bosSaatler = new List<string>();
+
+                            foreach (var m in gunMusaitlikleri)
                             {
-                                v.Id,
-                                v.AdSoyad,
-                                v.UzmanlikAlani,
-                                Musaitlikler = v.Musaitlikler.Select(m => new
+                                var baslangic = tarih.ToDateTime(m.BaslangicSaati);
+                                var bitisSiniri = tarih.ToDateTime(m.BitisSaati);
+
+                                while (baslangic.AddMinutes(hizmet.SureDakika) <= bitisSiniri)
                                 {
-                                    Gun = m.Gun.ToString(),
-                                    Saat = $"{m.BaslangicSaati:HH:mm}-{m.BitisSaati:HH:mm}"
-                                })
+                                    var bitis = baslangic.AddMinutes(hizmet.SureDakika);
+                                    var cakisiyor = gununRandevulari.Any(r =>
+                                        r.VeterinerId == vet.Id &&
+                                        baslangic < r.RandevuTarihi.AddMinutes(r.SureDakika) &&
+                                        bitis > r.RandevuTarihi);
+
+                                    if (!cakisiyor && baslangic > DateTime.Now)
+                                        bosSaatler.Add(baslangic.ToString("HH:mm"));
+
+                                    baslangic = baslangic.AddMinutes(hizmet.SureDakika);
+                                }
+                            }
+
+                            if (bosSaatler.Any())
+                            {
+                                sonuclar.Add(new
+                                {
+                                    VeterinerId = vet.Id,
+                                    vet.AdSoyad,
+                                    vet.UzmanlikAlani,
+                                    BosSaatler = bosSaatler
+                                });
+                            }
+                        }
+
+                        if (!sonuclar.Any())
+                            return $"{tarih:yyyy-MM-dd} tarihinde '{hizmet.Ad}' hizmeti için uygun saat bulunamadı.";
+
+                        return JsonSerializer.Serialize(sonuclar);
+                    }
+
+                case "asi_takvimi":
+                    {
+                        var hayvanAdi = argumanlar.HasValue && argumanlar.Value.TryGetProperty("hayvanAdi", out var adEl)
+                            ? adEl.GetString()
+                            : null;
+
+                        if (string.IsNullOrWhiteSpace(hayvanAdi))
+                            return "Lütfen evcil hayvan adını belirtin.";
+
+                        var bugun = DateOnly.FromDateTime(DateTime.Today);
+                        var sorgu = _db.AsiKayitlari
+                            .Include(a => a.EvcilHayvan)
+                            .Where(a => a.EvcilHayvan.Ad.Contains(hayvanAdi))
+                            .AsQueryable();
+
+                        // Kullanıcı izolasyonu (IDOR koruması)
+                        if (!adminMi)
+                            sorgu = sorgu.Where(a => a.EvcilHayvan.SahipId == kullaniciId);
+
+                        var asilar = await sorgu
+                            .OrderBy(a => a.SonrakiDozTarihi)
+                            .Select(a => new
+                            {
+                                EvcilHayvanId = a.EvcilHayvanId,
+                                EvcilHayvan = a.EvcilHayvan.Ad,
+                                a.AsiAdi,
+                                YapildigiTarih = a.YapildigiTarih.ToString("yyyy-MM-dd"),
+                                SonrakiDozTarihi = a.SonrakiDozTarihi.HasValue ? a.SonrakiDozTarihi.Value.ToString("yyyy-MM-dd") : "Tek Doz",
+                                Durum = !a.SonrakiDozTarihi.HasValue
+                                    ? "Tek Doz"
+                                    : a.SonrakiDozTarihi.Value < bugun
+                                        ? "Gecikmiş"
+                                        : "Yaklaşıyor / Planlı"
                             })
                             .ToListAsync();
 
-                        return JsonSerializer.Serialize(liste);
+                        if (!asilar.Any())
+                            return $"Size ait '{hayvanAdi}' isimli evcil hayvanın aşı kaydı bulunamadı.";
+
+                        return JsonSerializer.Serialize(asilar);
                     }
 
-                case "randevu_ozeti_getir":
+                case "randevu_olustur":
                     {
-                        var ozet = await _db.Randevular
-                            .GroupBy(r => r.Durum)
-                            .Select(g => new { Durum = g.Key.ToString(), Adet = g.Count() })
-                            .ToListAsync();
+                        if (!argumanlar.HasValue ||
+                            !argumanlar.Value.TryGetProperty("evcilHayvanId", out var hIdEl) || !hIdEl.TryGetInt32(out var evcilHayvanId) ||
+                            !argumanlar.Value.TryGetProperty("veterinerId", out var vIdEl) || !vIdEl.TryGetInt32(out var veterinerId) ||
+                            !argumanlar.Value.TryGetProperty("hizmetId", out var hizEl) || !hizEl.TryGetInt32(out var hizmetId) ||
+                            !argumanlar.Value.TryGetProperty("randevuTarihi", out var tEl) || !DateTime.TryParse(tEl.GetString(), out var randevuTarihi))
+                        {
+                            return "Eksik veya geçersiz parametre. evcilHayvanId, veterinerId, hizmetId ve randevuTarihi (YYYY-MM-DDTHH:mm) gereklidir.";
+                        }
+
+                        // MVC ile aynı iş kuralları servisi (IRandevuServisi) çağrılıyor
+                        var sonuc = await _randevuServisi.RandevuOlusturAsync(
+                            kullaniciId,
+                            adminMi,
+                            evcilHayvanId,
+                            veterinerId,
+                            hizmetId,
+                            randevuTarihi);
+
+                        if (!sonuc.Basarili)
+                            return JsonSerializer.Serialize(new { Basarili = false, Hata = sonuc.Mesaj });
 
                         return JsonSerializer.Serialize(new
                         {
-                            ToplamRandevu = ozet.Sum(x => x.Adet),
-                            DurumDagilimi = ozet
+                            Basarili = true,
+                            Mesaj = sonuc.Mesaj,
+                            RandevuId = sonuc.Randevu!.Id,
+                            Tarih = sonuc.Randevu.RandevuTarihi.ToString("yyyy-MM-dd HH:mm"),
+                            Durum = sonuc.Randevu.Durum.ToString()
                         });
                     }
 

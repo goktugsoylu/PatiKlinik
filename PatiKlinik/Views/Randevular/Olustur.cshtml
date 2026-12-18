@@ -55,6 +55,13 @@ else
                 }
             </select>
             <span asp-validation-for="VeterinerId" class="text-danger"></span>
+
+            <div id="musaitlikKutusu" class="alert alert-light border mt-2 d-none small">
+                <strong class="text-orman d-block mb-1">
+                    <i class="bi bi-clock me-1"></i>Seçilen Hekimin Müsaitlik Saatleri:
+                </strong>
+                <div id="musaitlikListesi"></div>
+            </div>
         </div>
 
         <div class="mb-3">
@@ -71,4 +78,50 @@ else
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        const gunCeviri = {
+            Monday: "Pazartesi",
+            Tuesday: "Salı",
+            Wednesday: "Çarşamba",
+            Thursday: "Perşembe",
+            Friday: "Cuma",
+            Saturday: "Cumartesi",
+            Sunday: "Pazar"
+        };
+
+        let veterinerVerileri = [];
+
+        // Sayfa açıldığında REST API'den veteriner ve müsaitlik bilgilerini çek
+        fetch('/api/klinik/veterinerler')
+            .then(r => r.json())
+            .then(data => {
+                veterinerVerileri = data;
+                musaitlikGoster();
+            });
+
+        const vetSelect = document.getElementById('VeterinerId');
+        if (vetSelect) {
+            vetSelect.addEventListener('change', musaitlikGoster);
+        }
+
+        function musaitlikGoster() {
+            const kutu = document.getElementById('musaitlikKutusu');
+            const liste = document.getElementById('musaitlikListesi');
+            if (!vetSelect || !kutu || !liste) return;
+
+            const seciliId = parseInt(vetSelect.value);
+            const vet = veterinerVerileri.find(v => v.id === seciliId);
+
+            if (!vet || !vet.musaitlikler || vet.musaitlikler.length === 0) {
+                kutu.classList.add('d-none');
+                return;
+            }
+
+            liste.innerHTML = vet.musaitlikler
+                .map(m => `<span class="badge bg-orman-yumusak me-1 mb-1">${gunCeviri[m.gun] || m.gun}: ${m.baslangic} - ${m.bitis}</span>`)
+                .join('');
+
+            kutu.classList.remove('d-none');
+        }
+    </script>
 }

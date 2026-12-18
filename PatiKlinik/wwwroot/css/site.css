@@ -1,31 +1,202 @@
-html {
-  font-size: 14px;
-}
-
-@media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
-}
-
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+:root {
+    --orman-koyu: #1b4332;
+    --orman-orta: #2d6a4f;
+    --orman-vurgu: #245540;
+    --orman-yumusak: #e8f0ec;
+    --zemin: #f4f6f4;
+    --kart-zemin: #ffffff;
+    --metin-ana: #1f2933;
+    --metin-ikincil: #52606d;
+    --kenarlik: #dce3de;
 }
 
 html {
-  position: relative;
-  min-height: 100%;
+    font-size: 15px;
+    position: relative;
+    min-height: 100%;
 }
 
 body {
-  margin-bottom: 60px;
+    background-color: var(--zemin);
+    color: var(--metin-ana);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    margin-bottom: 72px;
+    -webkit-font-smoothing: antialiased;
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+/* Üst Menü */
+.navbar {
+    background-color: var(--kart-zemin) !important;
+    border-bottom: 1px solid var(--kenarlik) !important;
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+.navbar-brand {
+    color: var(--orman-koyu) !important;
+    font-weight: 700;
+    font-size: 1.25rem;
+    letter-spacing: -0.3px;
+}
+
+.navbar .nav-link {
+    color: var(--metin-ikincil) !important;
+    font-weight: 500;
+    border-radius: 10px;
+    padding: 0.45rem 0.85rem !important;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+    .navbar .nav-link:hover {
+        background-color: var(--orman-yumusak);
+        color: var(--orman-koyu) !important;
+    }
+
+/* Ana Sayfa Karşılama Alanı */
+.klinik-banner {
+    background-color: var(--orman-koyu);
+    color: #ffffff;
+    border-radius: 20px;
+}
+
+.klinik-bilgi-kutusu {
+    background-color: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 16px;
+}
+
+/* Yardımcı Renk Sınıfları */
+.text-orman {
+    color: var(--orman-koyu) !important;
+}
+
+.bg-orman-yumusak {
+    background-color: var(--orman-yumusak) !important;
+    color: var(--orman-koyu) !important;
+}
+
+/* Kartlar */
+.card,
+.klinik-card,
+.stat-card {
+    background-color: var(--kart-zemin);
+    border: 1px solid var(--kenarlik) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 2px 8px rgba(27, 67, 50, 0.04) !important;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+    .klinik-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(27, 67, 50, 0.08) !important;
+    }
+
+.vet-avatar {
+    width: 46px;
+    height: 46px;
+    background-color: var(--orman-yumusak);
+    color: var(--orman-koyu);
+    border-radius: 12px;
+    flex-shrink: 0;
+}
+
+/* Butonlar (Yumuşak Hatlar + Koyu Yeşil Tema) */
+.btn {
+    border-radius: 10px !important;
+    font-weight: 500;
+    padding: 0.48rem 1rem;
+    transition: all 0.15s ease;
+}
+
+.btn-sm {
+    border-radius: 8px !important;
+    padding: 0.32rem 0.75rem;
+}
+
+.btn-primary,
+.btn-success {
+    background-color: var(--orman-koyu) !important;
+    border-color: var(--orman-koyu) !important;
+    color: #ffffff !important;
+}
+
+    .btn-primary:hover,
+    .btn-success:hover {
+        background-color: var(--orman-orta) !important;
+        border-color: var(--orman-orta) !important;
+    }
+
+.btn-outline-primary,
+.btn-outline-success {
+    color: var(--orman-koyu) !important;
+    border-color: var(--orman-koyu) !important;
+}
+
+    .btn-outline-primary:hover,
+    .btn-outline-success:hover {
+        background-color: var(--orman-koyu) !important;
+        color: #ffffff !important;
+    }
+
+/* Form Elemanları */
+.form-control,
+.form-select {
+    border-radius: 10px !important;
+    border: 1px solid var(--kenarlik);
+    padding: 0.55rem 0.85rem;
+}
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: var(--orman-orta);
+        box-shadow: 0 0 0 0.2rem rgba(45, 106, 79, 0.15);
+    }
+
+/* Tablolar */
+.table-responsive {
+    border-radius: 14px;
+    border: 1px solid var(--kenarlik);
+    background-color: var(--kart-zemin);
+}
+
+.table {
+    margin-bottom: 0;
+    background-color: var(--kart-zemin);
+}
+
+    .table thead th {
+        background-color: #eef2ef !important;
+        color: var(--orman-koyu);
+        font-weight: 600;
+        border-bottom: 1px solid var(--kenarlik);
+        padding: 0.85rem 0.9rem;
+    }
+
+    .table tbody td {
+        padding: 0.8rem 0.9rem;
+        border-color: #edf1ee;
+    }
+
+/* Rozet ve Uyarılar */
+.badge {
+    border-radius: 8px !important;
+    font-weight: 500;
+    padding: 0.42em 0.7em;
+}
+
+.alert {
+    border-radius: 12px !important;
+    border: none;
+}
+
+/* Alt Bilgi */
+.footer {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    line-height: 58px;
+    background-color: var(--kart-zemin);
+    border-top: 1px solid var(--kenarlik) !important;
+    color: var(--metin-ikincil);
+    font-size: 0.9rem;
 }

@@ -44,5 +44,83 @@ namespace PatiKlinik.Controllers
             TempData["Mesaj"] = "Klinik bilgileri güncellendi.";
             return RedirectToAction(nameof(KlinikDuzenle));
         }
+
+        // ==================== RANDEVU YÖNETİMİ ====================
+
+        public async Task<IActionResult> Randevular(RandevuDurumu? durum = null)
+        {
+            var sorgu = _db.Randevular
+                .Include(r => r.EvcilHayvan)
+                .Include(r => r.Veteriner)
+                .Include(r => r.Hizmet)
+                .AsQueryable();
+
+            if (durum.HasValue)
+                sorgu = sorgu.Where(r => r.Durum == durum.Value);
+
+            var liste = await sorgu
+                .OrderByDescending(r => r.RandevuTarihi)
+                .ToListAsync();
+
+            ViewBag.SeciliDurum = durum;
+            return View(liste);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RandevuOnayla(int id)
+        {
+            var randevu = await _db.Randevular.FindAsync(id);
+            if (randevu == null) return NotFound();
+
+            if (randevu.Durum != RandevuDurumu.Bekliyor)
+            {
+                TempData["Hata"] = "Sadece 'Bekliyor' durumundaki randevular onaylanabilir.";
+                return RedirectToAction(nameof(Randevular));
+            }
+
+            randevu.Durum = RandevuDurumu.Onaylandi;
+            await _db.SaveChangesAsync();
+            TempData["Mesaj"] = "Randevu onaylandı.";
+            return RedirectToAction(nameof(Randevular));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RandevuReddet(int id)
+        {
+            var randevu = await _db.Randevular.FindAsync(id);
+            if (randevu == null) return NotFound();
+
+            if (randevu.Durum != RandevuDurumu.Bekliyor)
+            {
+                TempData["Hata"] = "Sadece 'Bekliyor' durumundaki randevular reddedilebilir.";
+                return RedirectToAction(nameof(Randevular));
+            }
+
+            randevu.Durum = RandevuDurumu.Reddedildi;
+            await _db.SaveChangesAsync();
+            TempData["Mesaj"] = "Randevu reddedildi.";
+            return RedirectToAction(nameof(Randevular));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RandevuIptalEt(int id)
+        {
+            var randevu = await _db.Randevular.FindAsync(id);
+            if (randevu == null) return NotFound();
+
+            if (randevu.Durum == RandevuDurumu.Tamamlandi || randevu.Durum == RandevuDurumu.IptalEdildi)
+            {
+                TempData["Hata"] = "Tamamlanmış veya zaten iptal edilmiş randevu iptal edilemez.";
+                return RedirectToAction(nameof(Randevular));
+            }
+
+            randevu.Durum = RandevuDurumu.IptalEdildi;
+            await _db.SaveChangesAsync();
+            TempData["Mesaj"] = "Randevu iptal edildi.";
+            return RedirectToAction(nameof(Randevular));
+        }
     }
 }

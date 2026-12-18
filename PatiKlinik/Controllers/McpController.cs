@@ -1,18 +1,24 @@
 ﻿using System.Text.Json;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using PatiKlinik.Models.Varliklar;
 using PatiKlinik.Servisler;
 
 namespace PatiKlinik.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("mcp")]
     public class McpController : ControllerBase
     {
         private readonly KlinikMcpServisi _mcpServisi;
+        private readonly UserManager<Kullanici> _kullaniciYoneticisi;
 
-        public McpController(KlinikMcpServisi mcpServisi)
+        public McpController(KlinikMcpServisi mcpServisi, UserManager<Kullanici> kullaniciYoneticisi)
         {
             _mcpServisi = mcpServisi;
+            _kullaniciYoneticisi = kullaniciYoneticisi;
         }
 
         [HttpPost]
@@ -73,7 +79,10 @@ namespace PatiKlinik.Controllers
                             ? argsEl
                             : null;
 
-                        var sonucMetni = await _mcpServisi.AracCalistirAsync(aracAdi, argumanlar);
+                        var kullaniciId = _kullaniciYoneticisi.GetUserId(User)!;
+                        var adminMi = User.IsInRole("Admin");
+
+                        var sonucMetni = await _mcpServisi.AracCalistirAsync(aracAdi, argumanlar, kullaniciId, adminMi);
 
                         return Ok(new
                         {

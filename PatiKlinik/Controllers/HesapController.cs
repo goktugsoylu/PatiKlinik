@@ -34,8 +34,16 @@ namespace PatiKlinik.Controllers
 
             if (sonuc.Succeeded)
             {
-                if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
-                    return Redirect(returnUrl);
+                var kullanici = await _kullaniciYoneticisi.FindByEmailAsync(model.Eposta);
+                if (kullanici != null)
+                {
+                    if (await _kullaniciYoneticisi.IsInRoleAsync(kullanici, "Admin"))
+                        return RedirectToAction("Index", "Admin");
+
+                    if (await _kullaniciYoneticisi.IsInRoleAsync(kullanici, "Veteriner"))
+                        return RedirectToAction("Index", "VeterinerPanel");
+                }
+
                 return RedirectToAction("Index", "Home");
             }
 
